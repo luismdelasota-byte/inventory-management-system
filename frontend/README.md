@@ -1,85 +1,181 @@
-# Frontend — aplicación web
+# Frontend
 
-Este componente implementa la interfaz del sistema de gestión de inventario. Consume la API REST del backend y presenta las funciones disponibles según la sesión y el rol. La descripción de toda la solución está en el [README principal](../README.md).
+Aplicación web del sistema de gestión de inventario. Se comunica con la API REST del backend y presenta las funciones disponibles según la sesión y el rol del usuario.
 
-## Responsabilidades
-
-- Iniciar sesión y consultar el perfil del usuario.
-- Mostrar el panel, sus métricas y alertas de stock.
-- Consultar y administrar productos y categorías.
-- Consultar existencias y estados de inventario.
-- Registrar entradas y salidas y consultar sus movimientos.
-- Mostrar la administración de usuarios a cuentas autorizadas.
-
-Los datos se obtienen del backend; la interfaz no usa datos de demostración como sustituto de la API.
+Para ejecutar la solución completa, consulta el [README principal](../README.md).
 
 ## Tecnologías
 
-- React y TypeScript.
-- Vite para desarrollo y compilación.
-- React Router para navegación.
-- Axios para comunicación HTTP.
-- React Hook Form y Zod para formularios y validación.
-- Tailwind CSS y Lucide React para estilos e iconografía.
-- Vitest para pruebas.
+- React 19.
+- TypeScript.
+- Vite.
+- React Router.
+- Axios.
+- React Hook Form.
+- Zod.
+- Tailwind CSS.
+- Lucide React.
+- Vitest.
+- Oxlint.
+- Nginx para la imagen de producción.
 
-## Organización del código
+## Funcionalidades implementadas
 
-El código se encuentra en `src/`:
+### Sesión
 
-| Carpeta o archivo | Responsabilidad |
-|---|---|
-| `pages/` | Pantallas de login, panel, productos, categorías, inventario, movimientos, usuarios y perfil. |
-| `components/` | Componentes reutilizables y diseño. |
-| `context/` y `hooks/` | Estado compartido y hooks de interfaz. |
-| `routes/` | Protección de rutas según sesión y rol. |
-| `services/` | Cliente HTTP e integración con el backend. |
-| `types.ts` | Tipos compartidos de TypeScript. |
+- Página de inicio de sesión.
+- Almacenamiento del token en `sessionStorage`.
+- Envío automático del token en solicitudes protegidas.
+- Consulta del perfil autenticado.
+- Cierre de sesión ante una respuesta `401`.
 
-## Requisitos
+### Navegación protegida
 
-- Node.js 20.19 o posterior.
-- npm.
-- Backend disponible en la dirección configurada en `VITE_API_URL`.
+- Rutas protegidas mediante la sesión del usuario.
+- Separación de funciones según el rol.
+- Administración de usuarios visible para `ADMIN`.
 
-## Configuración y ejecución
+### Panel
 
-Desde PowerShell, en esta carpeta:
+- Resumen de inventario.
+- Movimientos recientes.
+- Productos con stock bajo.
 
-```powershell
-npm install
-Copy-Item .env.example .env
-npm run dev
+### Productos
+
+- Consulta y búsqueda.
+- Visualización de categorías y existencias.
+- Creación y edición.
+- Activación o desactivación.
+
+### Categorías
+
+- Consulta y búsqueda.
+- Creación y edición.
+- Activación o desactivación.
+
+### Inventario
+
+- Consulta de existencias.
+- Visualización de disponibilidad y alertas.
+- Productos con stock bajo.
+
+### Movimientos
+
+- Registro de entradas.
+- Registro de salidas.
+- Consulta del historial.
+- Consulta individual.
+
+### Usuarios
+
+- Consulta de usuarios.
+- Creación y edición.
+- Activación o desactivación.
+- Restricción visual a cuentas administradoras.
+
+### Perfil
+
+- Consulta y presentación de información del usuario autenticado.
+
+## Organización
+
+```text
+src/
+├── components/
+│   ├── common/
+│   └── layout/
+├── context/
+├── pages/
+├── routes/
+├── services/
+├── App.tsx
+├── main.tsx
+├── types.ts
+└── index.css
 ```
 
-Vite muestra la dirección local en la terminal; normalmente será `http://localhost:5173`. El archivo `.env.example` contiene:
+El cliente HTTP centralizado se encuentra en `src/services/api.ts`. Las páginas realizan solicitudes a través de los servicios específicos de cada dominio.
+
+## Configuración
+
+El valor utilizado por el cliente HTTP es:
 
 ```env
 VITE_API_URL=http://localhost:8080/api
 ```
 
-Si la API está en otra dirección, cambia `VITE_API_URL` en `.env`. Las variables `VITE_*` pueden incluirse en el código que recibe el navegador; nunca pongas secretos o credenciales privadas en ellas.
-
-## Scripts disponibles
-
-| Comando | Descripción |
-|---|---|
-| `npm run dev` | Inicia el servidor de desarrollo de Vite. |
-| `npm test` | Ejecuta las pruebas con Vitest. |
-| `npm run lint` | Analiza el código con Oxlint. |
-| `npm run build` | Comprueba TypeScript y compila para producción. |
-| `npm run preview` | Previsualiza localmente la compilación. |
-
-## Sesión y comunicación con la API
-
-El cliente HTTP está centralizado en `src/services/api.ts`. Usa `VITE_API_URL` como dirección base, adjunta el token de sesión a las solicitudes protegidas y centraliza el tratamiento de respuestas y errores.
-
-Las rutas de la interfaz requieren sesión; la administración de usuarios está restringida al rol administrador. Esta protección facilita la navegación, pero la autorización efectiva debe validarse en el backend.
-
-## Compilación
+Para desarrollo local directo:
 
 ```powershell
+Copy-Item .env.example .env
+npm install
+npm run dev
+```
+
+En Docker, la dirección se proporciona como argumento de construcción `VITE_API_URL` y queda incluida en los archivos estáticos generados por Vite.
+
+Las variables `VITE_*` son públicas y no deben contener secretos.
+
+## Ejecución con Docker
+
+Desde la raíz del proyecto:
+
+```powershell
+docker compose up -d --build frontend
+docker compose ps frontend
+docker compose logs -f frontend
+```
+
+La imagen compila la aplicación y copia `dist` dentro de Nginx.
+
+- Puerto interno: `80`.
+- Puerto local publicado: `5173`.
+- Dirección: http://localhost:5173.
+
+## Dockerfile
+
+El Dockerfile usa dos etapas:
+
+1. Construye la aplicación con Node.js 22.
+2. Sirve los archivos estáticos con Nginx 1.27.
+
+`nginx.conf` permite que React Router sirva `index.html` al navegar entre rutas.
+
+## Scripts
+
+| Comando | Uso |
+|---|---|
+| `npm run dev` | Inicia Vite directamente. |
+| `npm test` | Ejecuta las pruebas de Vitest. |
+| `npm run lint` | Ejecuta Oxlint. |
+| `npm run build` | Comprueba TypeScript y genera `dist`. |
+| `npm run preview` | Previsualiza una compilación de producción. |
+
+## Pruebas y compilación
+
+```powershell
+npm test
+npm run lint
 npm run build
 ```
 
-Los archivos de producción se generan en `dist/`. Conserva `package-lock.json` para instalaciones reproducibles; no versionas `node_modules/`, archivos compilados ni `.env` locales.
+La compilación de producción genera archivos estáticos en `dist`. Estos archivos no se incluyen como fuente de desarrollo ni deben modificarse manualmente.
+
+## Comunicación con la API
+
+`src/services/api.ts`:
+
+- Configura `baseURL` con `VITE_API_URL`.
+- Agrega el token JWT como `Authorization: Bearer <token>`.
+- Guarda y elimina el token en `sessionStorage`.
+- Valida el formato de las respuestas `ApiResponse`.
+- Centraliza el tratamiento de errores HTTP.
+- Dispara eventos de cierre de sesión ante `401`.
+
+## Consideraciones
+
+- La interfaz no sustituye la autorización del backend.
+- Las variables públicas no deben contener contraseñas o secretos.
+- Los cambios en `VITE_API_URL` requieren reconstruir la imagen frontend.
+- Al cambiar páginas o rutas, la configuración de Nginx evita respuestas `404` de React Router.
