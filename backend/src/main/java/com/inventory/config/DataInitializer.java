@@ -19,7 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class DataInitializer implements CommandLineRunner {
 
-    private static final Logger log = LoggerFactory.getLogger(DataInitializer.class);
+    private static final Logger log =
+            LoggerFactory.getLogger(DataInitializer.class);
 
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
@@ -40,10 +41,13 @@ public class DataInitializer implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        boolean hasAdminConfiguration = !adminUsername.isBlank()
+
+        boolean hasAdminConfiguration =
+                !adminUsername.isBlank()
                 || !adminEmail.isBlank()
                 || !adminPassword.isBlank()
                 || !adminFullName.isBlank();
+
         if (!hasAdminConfiguration) {
             log.info("No bootstrap admin configured. Skipping admin initialization.");
             return;
@@ -54,17 +58,25 @@ public class DataInitializer implements CommandLineRunner {
         requireConfigured(adminPassword, "ADMIN_PASSWORD");
         requireConfigured(adminFullName, "ADMIN_FULL_NAME");
 
-        if (userRepository.existsByUsername(adminUsername)) {
-            log.info("Admin user '{}' already exists. Skipping initialization.", adminUsername);
+        if (adminPassword.length() < 12) {
+            throw new IllegalStateException(
+                    "ADMIN_PASSWORD must contain at least 12 characters."
+            );
+        }
+
+        if (userRepository.existsByUsername(adminUsername)
+                || userRepository.existsByEmail(adminEmail)) {
+
+            log.info(
+                    "Admin user already exists by username or email. Skipping initialization."
+            );
             return;
         }
 
-        if (adminPassword.length() < 12) {
-            throw new IllegalStateException("ADMIN_PASSWORD must contain at least 12 characters.");
-        }
-
         Role adminRole = roleRepository.findByName("ADMIN")
-                .orElseThrow(() -> new IllegalStateException("ADMIN role not found. Create it in the database before starting the application."));
+                .orElseThrow(() -> new IllegalStateException(
+                        "ADMIN role not found. Create it in the database before starting the application."
+                ));
 
         User admin = User.builder()
                 .fullName(adminFullName)
@@ -76,12 +88,18 @@ public class DataInitializer implements CommandLineRunner {
                 .build();
 
         userRepository.save(admin);
-        log.info("Initial admin user '{}' created successfully.", adminUsername);
+
+        log.info(
+                "Initial admin user '{}' created successfully.",
+                adminUsername
+        );
     }
 
     private void requireConfigured(String value, String propertyName) {
         if (value == null || value.isBlank()) {
-            throw new IllegalStateException(propertyName + " must be configured before starting the application.");
+            throw new IllegalStateException(
+                    propertyName + " must be configured before starting the application."
+            );
         }
     }
 }
