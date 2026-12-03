@@ -290,6 +290,22 @@ Las migraciones Flyway se encuentran en `backend/src/main/resources/db/migration
 
 Hibernate usa `ddl-auto: validate`. Flyway crea y actualiza el esquema.
 
+### Neon para producción
+
+El proyecto Neon `inventory-management-system` usa la base `inventory_db` en la rama `production`. El esquema se crea cuando el backend Spring Boot se conecta por primera vez: Flyway ejecuta automáticamente las migraciones `V1` a `V3`.
+
+En el servicio del backend en Render, configura estas variables con los valores de **Connect** en Neon:
+
+| Variable | Valor |
+|---|---|
+| `SPRING_PROFILES_ACTIVE` | `prod` |
+| `PORT` | Render la proporciona automáticamente; la aplicación escucha en ese puerto. |
+| `DB_URL` | `jdbc:postgresql://<endpoint-host>/inventory_db?sslmode=require` |
+| `DB_USERNAME` | Usuario de la conexión de Neon. |
+| `DB_PASSWORD` | Contraseña de ese usuario en Neon. |
+
+Guarda las credenciales únicamente como variables secretas en Render; no las añadas a `.env.example`, al repositorio ni al frontend. No es necesario crear las tablas manualmente en Neon.
+
 ## Pruebas
 
 Backend:
