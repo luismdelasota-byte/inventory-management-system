@@ -1,94 +1,38 @@
-# Backend
+# Backend — API de Stockwise
 
-API REST del sistema de gestión de inventario. Implementa autenticación, autorización, productos, categorías, existencias, movimientos, usuarios y resumen del panel.
+Servicio REST de inventario implementado con Java y Spring Boot. Administra la autenticación, los usuarios, productos, categorías, existencias, movimientos e indicadores del panel.
 
-Para ejecutar la aplicación completa, consulta el [README principal](../README.md).
+## Direcciones
 
-## Tecnologías
+| Entorno | Base URL |
+|---|---|
+| Producción | <https://inventory-management-backend-auue.onrender.com> |
+| Local con Docker Compose | <http://localhost:8080> |
+
+Rutas de documentación y diagnóstico:
+
+- Swagger UI: `/swagger-ui.html` (en algunas versiones puede redirigir a `/swagger-ui/index.html`).
+- OpenAPI JSON: `/api-docs`.
+- Salud: `/actuator/health`.
+
+## Stack y herramientas
 
 - Java 21.
-- Spring Boot 4.1.2.
-- Spring Web.
-- Spring Security.
-- Spring Data JPA e Hibernate.
-- PostgreSQL.
-- Flyway.
-- JWT.
-- BCrypt.
-- OpenAPI y Swagger UI.
-- Maven Wrapper.
-- Docker con construcción de imagen multietapa.
+- Spring Boot 4.1.2: Web MVC, Security, Validation, Data JPA y Actuator.
+- Spring Data JPA y Hibernate.
+- PostgreSQL y Flyway.
+- JWT (`jjwt`) y BCrypt.
+- Springdoc OpenAPI / Swagger UI.
+- Maven Wrapper (`mvnw` / `mvnw.cmd`).
+- Docker multietapa: Maven + Eclipse Temurin 21 para compilar; Temurin JRE 21 Alpine para ejecutar.
 - JUnit, Spring Boot Test y H2 para pruebas.
 
-## Funcionalidades implementadas
-
-### Autenticación y seguridad
-
-- Inicio de sesión mediante usuario o correo electrónico.
-- Generación de token JWT.
-- Obtención del usuario autenticado.
-- Protección de rutas mediante filtro JWT.
-- Contraseñas cifradas con BCrypt.
-- Acceso administrativo protegido por el rol `ADMIN`.
-- Configuración CORS mediante `FRONTEND_URL`.
-- Creación opcional de un administrador al iniciar la aplicación.
-
-### Usuarios
-
-- Crear usuarios.
-- Consultar todos los usuarios.
-- Consultar un usuario por identificador.
-- Actualizar usuarios.
-- Activar o desactivar usuarios.
-
-### Categorías
-
-- Consultar todas las categorías.
-- Consultar únicamente categorías activas.
-- Consultar una categoría por identificador.
-- Crear categorías.
-- Actualizar categorías.
-- Activar o desactivar categorías.
-
-### Productos
-
-- Consultar productos.
-- Consultar un producto por identificador.
-- Crear productos.
-- Actualizar productos.
-- Activar o desactivar productos.
-- Relacionar productos con categorías.
-- Validar precios y existencia mínima.
-
-### Inventario
-
-- Consultar el inventario completo.
-- Consultar productos con stock bajo.
-- Determinar si un producto tiene stock disponible, stock bajo o está sin existencias.
-
-### Movimientos
-
-- Registrar entradas de inventario.
-- Registrar salidas de inventario.
-- Impedir una salida superior al stock disponible.
-- Consultar movimientos registrados.
-- Consultar un movimiento por identificador.
-- Actualizar automáticamente la cantidad de existencias.
-
-### Panel
-
-- Obtener el resumen de inventario.
-- Consultar movimientos recientes.
-- Consultar productos con alertas de stock bajo.
-
-## Organización
+## Módulos
 
 ```text
-src/main/java/com/inventory
-├── common/
-│   ├── exception/
-│   └── response/
-├── config/
+src/main/java/com/inventory/
+├── common/       # Errores y respuestas comunes
+├── config/       # CORS, seguridad, OpenAPI e inicialización
 ├── modules/
 │   ├── auth/
 │   ├── categories/
@@ -97,117 +41,142 @@ src/main/java/com/inventory
 │   ├── movements/
 │   ├── products/
 │   └── users/
-└── security/
+└── security/     # Filtro JWT y servicio de tokens
 ```
 
-Los módulos siguen una separación por dominio y utilizan controladores, DTO, entidades, repositorios, servicios y mappers.
+Los módulos separan controladores, DTO, entidades, mappers, repositorios y servicios.
 
 ## API
 
-La API utiliza el prefijo `/api`.
+La API usa JSON y el prefijo `/api`.
 
-| Módulo | Endpoints |
+| Módulo | Métodos y rutas |
 |---|---|
-| Autenticación | `POST /api/auth/login`, `GET /api/auth/me` |
-| Panel | `GET /api/dashboard/summary` |
-| Productos | `GET /api/products`, `GET /api/products/{id}`, `POST /api/products`, `PUT /api/products/{id}`, `PATCH /api/products/{id}/status` |
-| Categorías | `GET /api/categories`, `GET /api/categories/active`, `GET /api/categories/{id}`, `POST /api/categories`, `PUT /api/categories/{id}`, `PATCH /api/categories/{id}/status` |
-| Inventario | `GET /api/inventory`, `GET /api/inventory/low-stock` |
-| Movimientos | `POST /api/movements/in`, `POST /api/movements/out`, `GET /api/movements`, `GET /api/movements/{id}` |
-| Usuarios | `GET /api/users`, `GET /api/users/{id}`, `POST /api/users`, `PUT /api/users/{id}`, `PATCH /api/users/{id}/status` |
+| Auth | `POST /api/auth/login`, `GET /api/auth/me` |
+| Dashboard | `GET /api/dashboard/summary` |
+| Products | `GET /api/products`, `GET /api/products/{id}`, `POST /api/products`, `PUT /api/products/{id}`, `PATCH /api/products/{id}/status` |
+| Categories | `GET /api/categories`, `GET /api/categories/active`, `GET /api/categories/{id}`, `POST /api/categories`, `PUT /api/categories/{id}`, `PATCH /api/categories/{id}/status` |
+| Inventory | `GET /api/inventory`, `GET /api/inventory/low-stock` |
+| Movements | `POST /api/movements/in`, `POST /api/movements/out`, `GET /api/movements`, `GET /api/movements/{id}` |
+| Users | `GET /api/users`, `GET /api/users/{id}`, `POST /api/users`, `PUT /api/users/{id}`, `PATCH /api/users/{id}/status` |
 
-El endpoint de login es público. Los demás endpoints requieren un token JWT.
+Las rutas de escritura de usuarios, productos y categorías están restringidas al rol `ADMIN`. El resto de rutas protegidas requiere autenticación. La seguridad se aplica en el backend, además de las restricciones visuales del frontend.
 
-Las operaciones de usuarios, creación y actualización de categorías y productos requieren el rol `ADMIN`.
+## Inicio de sesión y autorización
 
-## Persistencia
+- `POST /api/auth/login` recibe `identifier` (usuario o correo) y `password`.
+- La respuesta correcta contiene un token JWT y la información del usuario.
+- El cliente debe enviar el token como `Authorization: Bearer <token>` a las rutas protegidas.
+- Las contraseñas se almacenan cifradas con BCrypt; el backend no devuelve la contraseña en DTO.
+- Roles existentes: `ADMIN` e `INVENTORY_USER`.
+- CORS permite el origen indicado en `FRONTEND_URL`.
 
-Hibernate usa `ddl-auto: validate`; no crea ni modifica tablas automáticamente.
+No escribas contraseñas, tokens ni respuestas de autenticación con credenciales en documentación o logs compartidos.
 
-Las migraciones se encuentran en `src/main/resources/db/migration`:
+## Perfiles de Spring
 
-| Migración | Contenido |
+`application.yml` establece `dev` como perfil predeterminado para desarrollo local. La configuración de producción se activa con `SPRING_PROFILES_ACTIVE=prod`, como está configurado en Render. No hace falta cambiar el YAML a `prod` para desplegar y no conviene hardcodear el perfil de nube para el desarrollo.
+
+| Archivo | Uso |
 |---|---|
-| `V1__create_users_and_roles.sql` | Tablas de roles y usuarios. Crea los roles `ADMIN` e `INVENTORY_USER`. |
-| `V2__create_categories_and_products.sql` | Tablas de categorías y productos. |
-| `V3__create_stock_movements.sql` | Tablas de movimientos y líneas de movimiento. |
+| `application.yml` | Configuración común, puerto, Flyway, JPA, JWT, CORS y administrador bootstrap |
+| `application-dev.yml` | Conexión de desarrollo; permite PostgreSQL local |
+| `application-prod.yml` | Conexión de producción a partir de variables de entorno |
+| `application-test.yml` | Configuración de pruebas |
 
-Las migraciones no crean usuarios ni datos de inventario. Los datos de demostración pueden agregarse mediante el administrador o los endpoints correspondientes.
+## Variables de entorno
 
-## Configuración
+| Variable | Requerida | Descripción |
+|---|---|---|
+| `SPRING_PROFILES_ACTIVE` | Sí para Render | `prod` en producción; el Compose local también selecciona `prod` para conectarse al servicio `database` |
+| `PORT` | En Render la proporciona Render | Puerto HTTP del proceso; valor local predeterminado `8080` |
+| `DB_URL` | Sí | URL JDBC de PostgreSQL; en Neon usa SSL (`sslmode=require`) |
+| `DB_USERNAME` | Sí | Usuario de la conexión PostgreSQL |
+| `DB_PASSWORD` | Sí | Contraseña de la conexión PostgreSQL |
+| `JWT_SECRET` | Sí | Clave Base64 que representa al menos 64 bytes; mantenla privada |
+| `JWT_EXPIRATION` | No | Duración del token en milisegundos; predeterminado `86400000` |
+| `FRONTEND_URL` | Sí para producción | Origen permitido por CORS, sin `/api` ni barra final |
+| `ADMIN_USERNAME` | Opcional | Usuario para el bootstrap del primer administrador |
+| `ADMIN_EMAIL` | Opcional | Correo para el bootstrap del primer administrador |
+| `ADMIN_PASSWORD` | Opcional | Contraseña bootstrap, mínimo 12 caracteres |
+| `ADMIN_FULL_NAME` | Opcional | Nombre completo para el bootstrap |
 
-Variables utilizadas en Docker:
+En Render, `FRONTEND_URL` debe ser `https://inventory-management-system-frontend.pages.dev`. Para Neon, Render guarda `DB_URL`, `DB_USERNAME` y `DB_PASSWORD` como variables privadas; no copies sus valores en este README ni en el código.
 
-| Variable | Descripción |
+### Bootstrap del primer administrador
+
+`DataInitializer` puede crear un administrador al arrancar (excepto en el perfil `test`) si se proporcionan las cuatro variables `ADMIN_*`. Configúralas juntas; si se configura solo parte del conjunto, la aplicación falla explícitamente al iniciar. La contraseña debe tener al menos 12 caracteres.
+
+Si ya existe un usuario con el mismo username o correo, el inicializador no lo reemplaza ni le cambia la contraseña. Una vez que se puede iniciar sesión, las demás cuentas se crean en la pantalla **Usuarios** de la aplicación o mediante `POST /api/users`, con autorización `ADMIN`. No se necesita modificar Render para cada usuario.
+
+Después de confirmar la creación inicial, puedes eliminar las cuatro variables `ADMIN_*` juntas para no conservar la contraseña bootstrap en la configuración de Render. La cuenta creada permanece en PostgreSQL.
+
+## Base de datos y migraciones
+
+El backend usa PostgreSQL. `spring.jpa.hibernate.ddl-auto=validate` verifica que el esquema exista, pero no lo crea. Flyway ejecuta las migraciones incluidas en `src/main/resources/db/migration`:
+
+| Migración | Esquema |
 |---|---|
-| `DB_URL` | URL JDBC de PostgreSQL. |
-| `DB_USERNAME` | Usuario de PostgreSQL. |
-| `DB_PASSWORD` | Contraseña de PostgreSQL. |
-| `JWT_SECRET` | Secreto Base64 usado para firmar tokens. |
-| `JWT_EXPIRATION` | Duración del token en milisegundos. |
-| `FRONTEND_URL` | Origen permitido por CORS. |
-| `ADMIN_USERNAME` | Usuario administrador inicial, opcional. |
-| `ADMIN_EMAIL` | Correo administrador inicial, opcional. |
-| `ADMIN_PASSWORD` | Contraseña inicial, mínimo 12 caracteres. |
-| `ADMIN_FULL_NAME` | Nombre completo del administrador inicial. |
+| `V1__create_users_and_roles.sql` | Roles y usuarios |
+| `V2__create_categories_and_products.sql` | Categorías y productos |
+| `V3__create_stock_movements.sql` | Movimientos y líneas |
 
-Ejemplo de ejecución directa sin Docker:
+La primera migración crea `ADMIN` e `INVENTORY_USER`, pero no incorpora usuarios ni datos de productos. Los movimientos de entrada y salida actualizan las existencias; una salida superior al stock disponible se rechaza.
+
+## Despliegue
+
+### Render + Neon
+
+1. Render compila el servicio desde el repositorio usando `backend/Dockerfile`.
+2. `SPRING_PROFILES_ACTIVE=prod` activa `application-prod.yml`.
+3. La aplicación se conecta a Neon por JDBC con SSL.
+4. Flyway aplica las migraciones pendientes y Hibernate valida el esquema.
+5. Render proporciona `PORT`; el servicio expone `/actuator/health`.
+6. La URL del frontend publicada en Pages se configura en `FRONTEND_URL` para CORS.
+
+Después de cambiar variables en Render, guarda con **Save, rebuild, and deploy** y verifica que el despliegue quede **Live**. Los servicios gratuitos pueden suspenderse por inactividad y tardar al despertar.
+
+### Docker local
+
+Ejecuta Docker Compose desde la raíz del repositorio:
 
 ```powershell
-$env:DB_URL = "jdbc:postgresql://localhost:5432/inventory_db"
-$env:DB_USERNAME = "postgres"
-$env:DB_PASSWORD = "contraseña"
-$env:JWT_SECRET = (node -e "console.log(require('crypto').randomBytes(64).toString('base64'))")
-$env:FRONTEND_URL = "http://localhost:5173"
-
-.\mvnw.cmd spring-boot:run
-```
-
-Para configuración persistente y ejecución completa, se recomienda usar el `.env` ubicado en la raíz del proyecto y Docker Compose.
-
-## Ejecución con Docker
-
-Desde la raíz del proyecto:
-
-```powershell
+Copy-Item .env.example .env
 docker compose up -d --build backend
 docker compose ps backend
 docker compose logs -f backend
 ```
 
-Direcciones expuestas:
+Compose provee PostgreSQL local, `DB_URL`, el perfil Spring `prod` para contenedores, JWT y `FRONTEND_URL`. Ajusta el `.env` para desarrollo; no introduzcas secretos de producción.
 
-- API: http://localhost:8080/api
-- Swagger: http://localhost:8080/swagger-ui.html
-- OpenAPI: http://localhost:8080/api-docs
-- Salud: http://localhost:8080/actuator/health
+## Ejecución directa para desarrollo
 
-La imagen utiliza Maven y Java 21 durante la compilación y una imagen JRE 21 para ejecución.
+Requiere Java 21 y una instancia PostgreSQL local. Configura las variables `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET` y `FRONTEND_URL` en la sesión de PowerShell; después:
 
-## Dockerfile
+```powershell
+Set-Location backend
+.\mvnw.cmd spring-boot:run
+```
 
-El archivo `Dockerfile` usa una construcción multietapa:
-
-1. Maven compila el JAR.
-2. La imagen final usa Eclipse Temurin JRE 21.
-3. La aplicación se ejecuta con un usuario no administrador.
-4. Expone el puerto `8080`.
-
-`target`, archivos locales y logs quedan excluidos mediante `.dockerignore`.
+Para el entorno integrado de desarrollo se recomienda Docker Compose desde la raíz, que evita tener que instalar PostgreSQL y alinear configuraciones manualmente.
 
 ## Pruebas
 
 ```powershell
+Set-Location backend
 .\mvnw.cmd test
 ```
 
-El proyecto incluye:
+Las pruebas usan JUnit, Spring Boot Test, H2 y utilidades de Spring Security. Las credenciales necesarias para pruebas deben ser valores ficticios definidos por el test; nunca uses credenciales de producción.
 
-- Pruebas unitarias de autenticación.
-- Pruebas unitarias de categorías.
-- Pruebas unitarias de movimientos.
-- Pruebas unitarias de productos.
-- Pruebas unitarias de usuarios.
-- Pruebas de integración de seguridad.
+## Higiene de secretos
 
-Las pruebas utilizan H2. La aplicación Docker utiliza PostgreSQL.
+- Los `.env` reales están ignorados por Git; `.env.example` solo es una plantilla con valores locales o vacíos.
+- Las credenciales de Neon, el secreto JWT y las contraseñas de usuarios no pertenecen a GitHub.
+- Si una credencial real se publicó alguna vez, rótala en su servicio aunque se elimine del último commit.
+- Antes de subir cambios, revisa `git status`, `git diff` y `git diff --cached`.
+
+## Documentación relacionada
+
+- [README principal](../README.md)
+- [README del frontend](../frontend/README.md)
