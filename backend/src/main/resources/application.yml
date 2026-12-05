@@ -27,3 +27,7 @@ app:
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}
     full-name: ${ADMIN_FULL_NAME:}
+  product-import:
+    max-file-size: ${PRODUCT_IMPORT_MAX_FILE_SIZE:10485760}
+    max-rows: ${PRODUCT_IMPORT_MAX_ROWS:1000}
+    expiration-minutes: ${PRODUCT_IMPORT_EXPIRATION_MINUTES:15}

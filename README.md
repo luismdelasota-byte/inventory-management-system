@@ -179,6 +179,27 @@ docker compose down
 
 Para inicializar un administrador local, completa las cuatro variables `ADMIN_*` en `.env` antes del primer inicio del backend. Son opcionales si ya existe un administrador. No guardes ese `.env` en Git.
 
+### Usuarios de prueba local
+
+El repositorio no incluye contraseñas compartidas ni usuarios precargados. Para una base local nueva, configura en el archivo `.env`:
+
+```dotenv
+ADMIN_USERNAME=ADMIN1
+ADMIN_EMAIL=administrator1@admin.com
+ADMIN_FULL_NAME=Administrador de prueba
+ADMIN_PASSWORD=<elige una contraseña local de al menos 12 caracteres>
+```
+
+Al iniciar el backend, el inicializador crea esa cuenta con el rol `ADMIN` (Administrador). La contraseña se define únicamente en el `.env` local; no la publiques ni la envíes a GitHub.
+
+Después de iniciar sesión como `ADMIN1`, crea desde **Usuarios** la cuenta de inventario:
+
+| Usuario | Correo | Rol |
+|---|---|---|
+| `USUARIO1` | `usuario1@inventory.com` | `INVENTORY_USER` (Usuario de inventario) |
+
+Asigna la contraseña desde la aplicación. Si la base ya tiene un administrador, el inicializador no reemplaza ni modifica cuentas existentes; crea o actualiza las cuentas de prueba desde **Usuarios**.
+
 ## API principal
 
 La API usa JSON y el prefijo `/api`. El endpoint de inicio de sesión es público; las demás rutas requieren un token Bearer, y las operaciones administrativas además requieren el rol `ADMIN`.
@@ -192,6 +213,49 @@ La API usa JSON y el prefijo `/api`. El endpoint de inicio de sesión es públic
 | Inventario | `GET /api/inventory`, `GET /api/inventory/low-stock` |
 | Movimientos | `POST /api/movements/in`, `POST /api/movements/out`, `GET /api/movements`, `GET /api/movements/{id}` |
 | Usuarios | `GET /api/users`, `GET /api/users/{id}`, `POST /api/users`, `PUT /api/users/{id}`, `PATCH /api/users/{id}/status` |
+| Importación de productos | `GET /api/products/import/template`, `POST /api/products/import/preview`, `POST /api/products/import/confirm` |
+
+## Importación masiva de productos
+
+Desde **Productos**, un usuario con rol `ADMIN` puede elegir **Importar Excel**. El flujo es:
+
+1. Descargar la plantilla `plantilla_importacion_productos.xlsx`.
+2. Completar una hoja llamada `Productos` sin modificar sus encabezados.
+3. Seleccionar el archivo `.xlsx` y generar la vista previa.
+4. Revisar productos válidos, filas con errores, SKU duplicados y categorías inexistentes.
+5. Confirmar únicamente los registros válidos después de la confirmación visual.
+
+La plantilla descargada contiene exactamente estas columnas en la hoja `Productos`:
+
+| Columna | Requerido |
+|---|---|
+| SKU | Sí |
+| Nombre del producto | Sí |
+| Categoría | Sí |
+| Precio de compra | Sí |
+| Precio de venta | Sí |
+| Stock inicial | Sí |
+| Stock mínimo | Sí |
+| Descripción | No |
+
+Las categorías deben existir y estar activas con coincidencia de nombre. El SKU se normaliza a mayúsculas y debe ser único en el archivo y en PostgreSQL. Los precios deben ser números no negativos y los stocks enteros no negativos. El archivo máximo por defecto es 10 MB y acepta hasta 1000 filas. Puede configurarse con `PRODUCT_IMPORT_MAX_FILE_SIZE`, `PRODUCT_IMPORT_MAX_ROWS` y `PRODUCT_IMPORT_EXPIRATION_MINUTES`.
+
+La columna `Categoría` incluye una lista desplegable con las categorías activas existentes cuando se descarga la plantilla; el proveedor debe elegir de esa lista y no inventar nombres. La hoja auxiliar de categorías está oculta. Si la empresa usa subcategorías como `Laptops` o `Tarjetas gráficas`, créalas primero como categorías en **Categorías**. El modelo actual guarda categorías como una lista plana, sin relación padre-hijo.
+
+El archivo de ejemplo versionado [`productos_prueba_importacion.xlsx`](./productos_prueba_importacion.xlsx) contiene diez productos distribuidos entre `Laptops`, `Computadoras de escritorio`, `All in One`, `Mini PC`, `Workstations`, `Procesadores`, `Tarjetas gráficas`, `Memorias RAM`, `Discos SSD` y `Monitores`. Antes de importarlo en una base nueva, crea esas categorías activas desde **Categorías**; no se crean automáticamente.
+
+La vista previa no modifica PostgreSQL. La confirmación usa una referencia temporal vinculada al usuario que inició la vista previa y expira después de 15 minutos por defecto. Una referencia utilizada o expirada no puede confirmarse de nuevo. Los errores de una fila no impiden guardar otras filas válidas.
+
+Ejemplos de errores devueltos:
+
+- `El archivo Excel está malformado o no puede ser leído.`
+- `Las columnas del archivo no coinciden con la plantilla.`
+- `SKU duplicado dentro del archivo.`
+- `El SKU ya existe en PostgreSQL.`
+- `Categoría inexistente.`
+- `Categoría inactiva.`
+- `Precio de compra debe ser un número válido y no negativo.`
+- `Stock inicial debe ser un entero válido y no negativo.`
 
 ## Base de datos y migraciones
 

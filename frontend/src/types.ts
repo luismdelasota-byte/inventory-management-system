@@ -54,3 +54,36 @@ export interface Movement {
 export interface ProductInput extends Omit<Product, 'id' | 'stock' | 'status' | 'createdAt'> {
   initialStock: number
 }
+
+export interface ProductImportRow {
+  rowNumber: number
+  sku: string | null
+  name: string | null
+  categoryName: string | null
+  purchasePrice: number | null
+  salePrice: number | null
+  stockQuantity: number | null
+  minimumStock: number | null
+  description: string | null
+  categoryId: string | null
+  valid: boolean
+  errors: string[]
+}
+
+export interface ProductImportPreview {
+  importId: string
+  totalRows: number
+  validCount: number
+  errorCount: number
+  duplicateCount: number
+  missingCategoryCount: number
+  expiresAt: string
+  rows: ProductImportRow[]
+}
+
+export interface ProductImportResult {
+  importedCount: number
+  skippedCount: number
+  errorCount: number
+  errors: ProductImportRow[]
+}
