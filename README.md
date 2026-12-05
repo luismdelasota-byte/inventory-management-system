@@ -11,7 +11,20 @@ Aplicación full-stack para administrar productos, categorías, existencias, mov
 | Salud de la API | <https://inventory-management-backend-auue.onrender.com/actuator/health> |
 | Swagger UI | <https://inventory-management-backend-auue.onrender.com/swagger-ui/index.html> |
 
-La cuenta de administrador de demostración usa el identificador `LDELASOTA`. La contraseña no se incluye en este repositorio ni en esta documentación. Si el repositorio es público, el identificador también será visible públicamente.
+### Acceso para probar la aplicación publicada
+
+La aplicación publicada es el entorno de producción, no un sandbox: los cambios se guardan en la base de datos del proyecto. Por seguridad, este README no publica usuarios ni contraseñas de producción. Si necesitas probar esa instancia concreta, coordina con el propietario el acceso temporal por un canal privado; no compartas credenciales en issues, commits o documentación pública.
+
+No uses las cuentas de producción para una demo pública. El rol `ADMIN` puede administrar usuarios y catálogo, y `INVENTORY_USER` puede registrar movimientos que cambian las existencias.
+
+Para permitir pruebas públicas en línea, primero crea un entorno demo aislado:
+
+1. Despliega frontend, backend y base de datos separados de producción; el backend demo nunca debe conectarse a la base de datos productiva.
+2. Carga únicamente datos ficticios o preparados para ser modificados y borrados.
+3. Usa cuentas y secretos exclusivos para demo. No expongas una cuenta `ADMIN`; los roles actuales permiten cambios, así que para una demo de solo lectura habría que añadir y probar permisos de solo lectura.
+4. Prevé cómo reiniciar los datos de muestra y rotar las credenciales. Solo después de aislar ese entorno se pueden publicar credenciales demo desechables en esta documentación.
+
+Hasta entonces, quienes quieran probar sin acceso privado pueden ejecutar la aplicación localmente siguiendo la sección [Usuarios de prueba local](#usuarios-de-prueba-local). Esos usuarios y contraseñas se crean en la base local de cada persona y no dan acceso a producción.
 
 Para usar la aplicación publicada basta con abrir la URL web desde un dispositivo con Internet. No es necesario mantener VS Code o la computadora encendidos. Render puede suspender el servicio gratuito cuando está inactivo; la primera solicitud después de la suspensión puede tardar en responder.
 
@@ -134,27 +147,55 @@ Los despliegues de Pages y Render se pueden iniciar automáticamente al actualiz
 - Docker Desktop con Docker Compose.
 - Git para clonar y versionar el repositorio.
 
-Al usar Docker Compose no hace falta instalar Java, Maven, Node.js ni PostgreSQL en Windows.
+Al usar Docker Compose no hace falta instalar Java, Maven, Node.js ni PostgreSQL.
 
-Desde PowerShell, en la raíz del proyecto:
+### Pasos para empezar desde GitHub
+
+En Windows, abre PowerShell y clona el repositorio:
 
 ```powershell
+git clone https://github.com/luismdelasota-byte/inventory-management-system.git
+Set-Location inventory-management-system
 Copy-Item .env.example .env
 ```
 
-Edita `.env` para configurar valores locales. Genera un valor aleatorio para `JWT_SECRET` y pégalo solo en tu `.env`; no lo pongas en GitHub. No uses las credenciales de producción en el entorno local.
+En macOS o Linux, usa una terminal:
 
-Para generar una clave Base64 válida de 64 bytes, ejecuta:
+```sh
+git clone https://github.com/luismdelasota-byte/inventory-management-system.git
+cd inventory-management-system
+cp .env.example .env
+```
+
+Si ya clonaste el repositorio, ve a su carpeta y omite `git clone`; crea `.env` con el comando correspondiente a tu terminal (`Copy-Item .env.example .env` en PowerShell o `cp .env.example .env` en macOS/Linux). Omite la copia si ya existe tu `.env`. Edita ese archivo y reemplaza los valores de ejemplo por valores locales propios:
+
+- `POSTGRES_PASSWORD`: una contraseña local para PostgreSQL.
+- `JWT_SECRET`: una clave Base64 privada de al menos 64 bytes.
+- `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_FULL_NAME` y `ADMIN_PASSWORD`: los datos de tu administrador local, como se muestra en [Usuarios de prueba local](#usuarios-de-prueba-local). La contraseña debe tener al menos 12 caracteres.
+
+En PowerShell puedes generar un `JWT_SECRET` así y copiar el resultado únicamente a `.env`:
 
 ```powershell
-node -e "console.log(require('crypto').randomBytes(64).toString('base64'))"
+$bytes = New-Object byte[] 64
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+[Convert]::ToBase64String($bytes)
+$rng.Dispose()
 ```
+
+En macOS o Linux, si tienes OpenSSL instalado, puedes generar la clave con `openssl rand -base64 64`.
+
+No uses valores de producción ni publiques el archivo `.env`. Los valores entre `<...>` de esta documentación son marcadores que debes reemplazar; no los copies literalmente.
+
+Desde la raíz del repositorio, valida la configuración y construye los servicios:
 
 ```powershell
 docker compose config --quiet
 docker compose up -d --build
 docker compose ps
 ```
+
+Cuando los servicios estén listos, abre <http://localhost:5173>. Si el backend tarda en arrancar, revisa `docker compose logs -f backend`.
 
 Direcciones locales:
 
@@ -185,12 +226,12 @@ El repositorio no incluye contraseñas compartidas ni usuarios precargados. Para
 
 ```dotenv
 ADMIN_USERNAME=ADMIN1
-ADMIN_EMAIL=administrator1@admin.com
+ADMIN_EMAIL=administrador1@admin.com
 ADMIN_FULL_NAME=Administrador de prueba
 ADMIN_PASSWORD=<elige una contraseña local de al menos 12 caracteres>
 ```
 
-Al iniciar el backend, el inicializador crea esa cuenta con el rol `ADMIN` (Administrador). La contraseña se define únicamente en el `.env` local; no la publiques ni la envíes a GitHub.
+Al iniciar el backend, el inicializador crea esa cuenta con el rol `ADMIN` (Administrador). La contraseña la eliges tú y se define únicamente en el `.env` local; no la publiques ni la envíes a GitHub. Este valor de ejemplo no es una contraseña real ni sirve para iniciar sesión en producción.
 
 Después de iniciar sesión como `ADMIN1`, crea desde **Usuarios** la cuenta de inventario:
 
@@ -199,6 +240,13 @@ Después de iniciar sesión como `ADMIN1`, crea desde **Usuarios** la cuenta de 
 | `USUARIO1` | `usuario1@inventory.com` | `INVENTORY_USER` (Usuario de inventario) |
 
 Asigna la contraseña desde la aplicación. Si la base ya tiene un administrador, el inicializador no reemplaza ni modifica cuentas existentes; crea o actualiza las cuentas de prueba desde **Usuarios**.
+
+Después de iniciar los servicios, prueba la aplicación:
+
+1. Inicia sesión con `ADMIN1` (o el correo configurado) y el valor que elegiste para `ADMIN_PASSWORD`.
+2. Desde **Usuarios**, crea `USUARIO1` y asígnale una contraseña local distinta. No se publica una contraseña común.
+3. Las migraciones crean el esquema, pero no cargan productos ni categorías. Crea primero las categorías necesarias y, si quieres probar la importación, usa el archivo de ejemplo [`productos_prueba_importacion.xlsx`](./productos_prueba_importacion.xlsx).
+4. Abre otra sesión privada del navegador e inicia sesión como `USUARIO1` para comprobar los permisos del rol de inventario.
 
 ## API principal
 
