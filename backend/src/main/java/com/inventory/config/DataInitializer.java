@@ -64,8 +64,8 @@ public class DataInitializer implements CommandLineRunner {
             );
         }
 
-        if (userRepository.existsByUsername(adminUsername)
-                || userRepository.existsByEmail(adminEmail)) {
+        if (userRepository.existsByUsernameIgnoreCase(adminUsername)
+                || userRepository.existsByEmailIgnoreCase(adminEmail)) {
 
             log.info(
                     "Admin user already exists by username or email. Skipping initialization."

@@ -69,11 +69,11 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public UserResponseDto createUser(CreateUserRequestDto request) {
-        if (userRepository.existsByUsername(request.getUsername())) {
-            throw new ConflictException("Username already exists: " + request.getUsername());
+        if (userRepository.existsByUsernameIgnoreCase(request.getUsername())) {
+            throw new ConflictException("El nombre de usuario ya está en uso: " + request.getUsername());
         }
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new ConflictException("Email already exists: " + request.getEmail());
+        if (userRepository.existsByEmailIgnoreCase(request.getEmail())) {
+            throw new ConflictException("El correo electrónico ya está en uso: " + request.getEmail());
         }
 
         Role role = roleRepository.findByName(request.getRole())
@@ -98,11 +98,11 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
 
-        if (!user.getUsername().equalsIgnoreCase(request.getUsername()) && userRepository.existsByUsername(request.getUsername())) {
-            throw new ConflictException("Username already exists: " + request.getUsername());
+        if (!user.getUsername().equalsIgnoreCase(request.getUsername()) && userRepository.existsByUsernameIgnoreCase(request.getUsername())) {
+            throw new ConflictException("El nombre de usuario ya está en uso: " + request.getUsername());
         }
-        if (!user.getEmail().equalsIgnoreCase(request.getEmail()) && userRepository.existsByEmail(request.getEmail())) {
-            throw new ConflictException("Email already exists: " + request.getEmail());
+        if (!user.getEmail().equalsIgnoreCase(request.getEmail()) && userRepository.existsByEmailIgnoreCase(request.getEmail())) {
+            throw new ConflictException("El correo electrónico ya está en uso: " + request.getEmail());
         }
 
         Role role = roleRepository.findByName(request.getRole())

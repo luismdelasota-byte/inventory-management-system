@@ -71,7 +71,7 @@ class SecurityIntegrationTest {
     @DisplayName("INVENTORY_USER trying to create a user returns 403 Forbidden")
     void inventoryUser_CreateUser_Returns403() throws Exception {
         CreateUserRequestDto request = new CreateUserRequestDto(
-                "Test User", "test.user", "test@inventory.com", "Password123!", "INVENTORY_USER"
+                "TEST USER", "TESTUSER", "test@inventory.com", "Password123!", "INVENTORY_USER"
         );
 
         mockMvc.perform(post("/api/users")

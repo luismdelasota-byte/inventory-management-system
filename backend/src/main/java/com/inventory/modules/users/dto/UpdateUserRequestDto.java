@@ -9,22 +9,29 @@ import lombok.*;
 @AllArgsConstructor
 public class UpdateUserRequestDto {
 
-    @NotBlank(message = "Name is required")
-    @Size(max = 150, message = "Name must not exceed 150 characters")
+    @NotBlank(message = "El nombre completo es obligatorio")
+    @Size(max = 150, message = "El nombre completo no puede superar 150 caracteres")
+    @Pattern(regexp = "^[\\p{Lu} ]+$", message = "El nombre completo solo puede contener letras y espacios en mayúsculas")
     private String name;
 
-    @NotBlank(message = "Username is required")
-    @Size(max = 100, message = "Username must not exceed 100 characters")
+    @NotBlank(message = "El nombre de usuario es obligatorio")
+    @Size(max = 100, message = "El nombre de usuario no puede superar 100 caracteres")
+    @Pattern(regexp = "^\\p{Lu}+$", message = "El nombre de usuario solo puede contener letras en mayúsculas, sin espacios")
     private String username;
 
-    @NotBlank(message = "Email is required")
-    @Email(message = "Email must be valid")
-    @Size(max = 255, message = "Email must not exceed 255 characters")
+    @NotBlank(message = "El correo electrónico es obligatorio")
+    @Pattern(
+            regexp = "^[A-Za-z0-9._-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$",
+            message = "El correo electrónico debe ser válido y no contener espacios, tildes ni símbolos especiales")
+    @Size(max = 255, message = "El correo electrónico no puede superar 255 caracteres")
     private String email;
 
-    @Size(min = 6, max = 100, message = "Password must be between 6 and 100 characters")
+    @Size(min = 6, max = 100, message = "La contraseña debe tener entre 6 y 100 caracteres")
+    @Pattern(
+            regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).+$",
+            message = "La contraseña debe incluir mayúscula, minúscula, número y símbolo")
     private String password;
 
-    @NotBlank(message = "Role is required")
+    @NotBlank(message = "El rol es obligatorio")
     private String role;
 }

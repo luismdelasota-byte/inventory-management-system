@@ -23,6 +23,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -63,45 +64,50 @@ class UserServiceTest {
     @Test
     @DisplayName("Create user with unique username and email succeeds")
     void createUser_Success() {
-        CreateUserRequestDto request = new CreateUserRequestDto("Alex Morgan", "alex.morgan", "alex@inventory.com", "Password123!", "ADMIN");
+        CreateUserRequestDto request = new CreateUserRequestDto("ALEX MORGAN", "ALEXMORGAN", "alex@inventory.com", "Password123!", "ADMIN");
 
-        when(userRepository.existsByUsername("alex.morgan")).thenReturn(false);
-        when(userRepository.existsByEmail("alex@inventory.com")).thenReturn(false);
+        when(userRepository.existsByUsernameIgnoreCase("ALEXMORGAN")).thenReturn(false);
+        when(userRepository.existsByEmailIgnoreCase("alex@inventory.com")).thenReturn(false);
         when(roleRepository.findByName("ADMIN")).thenReturn(Optional.of(adminRole));
         when(passwordEncoder.encode("Password123!")).thenReturn("encodedPassword");
         when(userRepository.save(any(User.class))).thenReturn(user);
 
-        UserResponseDto dto = UserResponseDto.builder().id("1").name("Alex Morgan").username("alex.morgan").role("ADMIN").status("ACTIVE").build();
+        UserResponseDto dto = UserResponseDto.builder().id("1").name("ALEX MORGAN").username("ALEXMORGAN").role("ADMIN").status("ACTIVE").build();
         when(userMapper.toResponseDto(user)).thenReturn(dto);
 
         UserResponseDto result = userService.createUser(request);
 
         assertThat(result).isNotNull();
-        assertThat(result.getUsername()).isEqualTo("alex.morgan");
-        verify(userRepository).save(any(User.class));
+        assertThat(result.getUsername()).isEqualTo("ALEXMORGAN");
+        verify(userRepository).save(argThat(savedUser ->
+                savedUser.getFullName().equals("ALEX MORGAN")
+                        && savedUser.getUsername().equals("ALEXMORGAN")
+                        && savedUser.getEmail().equals("alex@inventory.com")
+                        && savedUser.getPassword().equals("encodedPassword")));
+        verify(passwordEncoder).encode("Password123!");
     }
 
     @Test
     @DisplayName("Create user with duplicate username throws ConflictException")
     void createUser_DuplicateUsername_ThrowsConflict() {
-        CreateUserRequestDto request = new CreateUserRequestDto("Alex Morgan", "alex.morgan", "alex@inventory.com", "Password123!", "ADMIN");
-        when(userRepository.existsByUsername("alex.morgan")).thenReturn(true);
+        CreateUserRequestDto request = new CreateUserRequestDto("ALEX MORGAN", "ALEXMORGAN", "alex@inventory.com", "Password123!", "ADMIN");
+        when(userRepository.existsByUsernameIgnoreCase("ALEXMORGAN")).thenReturn(true);
 
         assertThatThrownBy(() -> userService.createUser(request))
                 .isInstanceOf(ConflictException.class)
-                .hasMessageContaining("Username already exists");
+                .hasMessageContaining("nombre de usuario ya está en uso");
     }
 
     @Test
     @DisplayName("Create user with duplicate email throws ConflictException")
     void createUser_DuplicateEmail_ThrowsConflict() {
-        CreateUserRequestDto request = new CreateUserRequestDto("Alex Morgan", "alex.morgan", "alex@inventory.com", "Password123!", "ADMIN");
-        when(userRepository.existsByUsername("alex.morgan")).thenReturn(false);
-        when(userRepository.existsByEmail("alex@inventory.com")).thenReturn(true);
+        CreateUserRequestDto request = new CreateUserRequestDto("ALEX MORGAN", "ALEXMORGAN", "alex@inventory.com", "Password123!", "ADMIN");
+        when(userRepository.existsByUsernameIgnoreCase("ALEXMORGAN")).thenReturn(false);
+        when(userRepository.existsByEmailIgnoreCase("alex@inventory.com")).thenReturn(true);
 
         assertThatThrownBy(() -> userService.createUser(request))
                 .isInstanceOf(ConflictException.class)
-                .hasMessageContaining("Email already exists");
+                .hasMessageContaining("correo electrónico ya está en uso");
     }
 
     @Test
