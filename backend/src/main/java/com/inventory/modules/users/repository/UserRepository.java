@@ -15,16 +15,16 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findByEmail(String email);
 
-    @Query("SELECT u FROM User u WHERE u.username = :identifier OR u.email = :identifier")
+    @Query("SELECT u FROM User u WHERE LOWER(u.username) = LOWER(:identifier) OR LOWER(u.email) = LOWER(:identifier)")
     Optional<User> findByUsernameOrEmail(@Param("identifier") String identifier);
 
     default Optional<User> findByUsernameOrEmail(String username, String email) {
         return findByUsernameOrEmail(username != null ? username : email);
     }
 
-    boolean existsByUsername(String username);
+    boolean existsByUsernameIgnoreCase(String username);
 
-    boolean existsByEmail(String email);
+    boolean existsByEmailIgnoreCase(String email);
 
     @Query("SELECT COUNT(u) FROM User u WHERE u.role.name = 'ADMIN' AND u.active = true")
     long countActiveAdmins();
