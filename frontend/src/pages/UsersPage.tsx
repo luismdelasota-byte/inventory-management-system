@@ -2,28 +2,26 @@ import { useMemo, useState } from 'react'
 import { Pencil, Plus, Search, ToggleLeft, ToggleRight } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
 import { useAuth } from '../hooks/useAuth'
 import { useInventory } from '../hooks/useInventory'
 import { useToast } from '../hooks/useToast'
 import { Badge } from '../components/common/Badge'
 import { Modal } from '../components/common/Modal'
 import type { User } from '../types'
-
-const userSchema = z.object({
-  name: z.string().trim().min(1, 'El nombre es obligatorio.'),
-  username: z.string().trim().min(1, 'El nombre de usuario es obligatorio.'),
-  email: z.string().trim().email('Introduce un correo electrónico válido.'),
-  role: z.enum(['ADMIN', 'INVENTORY_USER']),
-  password: z.string().optional().refine((value) => !value || value.length >= 6, 'La contraseña debe tener al menos 6 caracteres.'),
-})
-type UserValues = z.infer<typeof userSchema>
+import { userSchema, type UserValues } from './userValidation'
 
 function UserForm({ editing, onCancel, onSaved }: { editing: User | null; onCancel: () => void; onSaved: () => void }) {
   const { users, saveUser } = useInventory()
   const toast = useToast()
   const [saveError, setSaveError] = useState('')
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<UserValues>({ resolver: zodResolver(userSchema), defaultValues: editing ?? { name: '', username: '', email: '', role: 'INVENTORY_USER' } })
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<UserValues>({
+    resolver: zodResolver(userSchema),
+    mode: 'onChange',
+    reValidateMode: 'onChange',
+    defaultValues: editing ?? { name: '', username: '', email: '', role: 'INVENTORY_USER' },
+  })
+  const nameRegistration = register('name')
+  const usernameRegistration = register('username')
   const onSubmit = async (values: UserValues) => {
     setSaveError('')
     if (!editing && (!values.password || values.password.length < 6)) { setSaveError('La contraseña debe tener al menos 6 caracteres.'); return }
@@ -38,7 +36,39 @@ function UserForm({ editing, onCancel, onSaved }: { editing: User | null; onCanc
       setSaveError(error instanceof Error ? error.message : 'No se pudo guardar el usuario.')
     }
   }
-  return <form className="form-grid" onSubmit={handleSubmit(onSubmit)} noValidate><label className="form-field field-full">Nombre completo<input {...register('name')} placeholder="Nombre completo" />{errors.name && <small className="field-error">{errors.name.message}</small>}</label><label className="form-field">Nombre de usuario<input {...register('username')} placeholder="usuario" />{errors.username && <small className="field-error">{errors.username.message}</small>}</label><label className="form-field">Correo electrónico<input type="email" {...register('email')} placeholder="usuario@empresa.com" />{errors.email && <small className="field-error">{errors.email.message}</small>}</label>{!editing && <label className="form-field field-full">Contraseña<input type="password" autoComplete="new-password" {...register('password')} />{errors.password && <small className="field-error">{errors.password.message}</small>}<small className="field-hint">Debe tener al menos 6 caracteres.</small></label>}{editing && <label className="form-field field-full">Nueva contraseña <span className="optional">Opcional</span><input type="password" autoComplete="new-password" {...register('password')} placeholder="Dejar en blanco para mantener la actual" />{errors.password && <small className="field-error">{errors.password.message}</small>}</label>}<label className="form-field field-full">Rol<select {...register('role')}><option value="INVENTORY_USER">Usuario de inventario</option><option value="ADMIN">Administrador</option></select></label>{saveError && <div className="form-alert field-full" role="alert">{saveError}</div>}<div className="modal-actions field-full"><button type="button" className="button button-outline" onClick={onCancel} disabled={isSubmitting}>Cancelar</button><button className="button button-primary" disabled={isSubmitting}>{isSubmitting ? 'Guardando...' : editing ? 'Guardar cambios' : 'Crear usuario'}</button></div></form>
+  return <form className="form-grid" onSubmit={handleSubmit(onSubmit)} noValidate>
+    <label className="form-field field-full">Nombre completo
+      <input {...nameRegistration} onChange={(event) => {
+        event.target.value = event.target.value.toUpperCase()
+        void nameRegistration.onChange(event)
+      }} placeholder="JUAN PEREZ" aria-invalid={Boolean(errors.name)} />
+      {errors.name && <small className="field-error">{errors.name.message}</small>}
+    </label>
+    <label className="form-field">Nombre de usuario
+      <input {...usernameRegistration} onChange={(event) => {
+        event.target.value = event.target.value.toUpperCase()
+        void usernameRegistration.onChange(event)
+      }} placeholder="JUANPEREZ" aria-invalid={Boolean(errors.username)} />
+      {errors.username && <small className="field-error">{errors.username.message}</small>}
+    </label>
+    <label className="form-field">Correo electrónico
+      <input type="email" {...register('email')} placeholder="usuario@empresa.com" aria-invalid={Boolean(errors.email)} />
+      {errors.email && <small className="field-error">{errors.email.message}</small>}
+    </label>
+    {!editing && <label className="form-field field-full">Contraseña
+      <input type="password" autoComplete="new-password" {...register('password')} aria-invalid={Boolean(errors.password)} />
+      {errors.password && <small className="field-error">{errors.password.message}</small>}
+      <small className="field-hint">Mínimo 6 caracteres: mayúscula, minúscula, número y símbolo.</small>
+    </label>}
+    {editing && <label className="form-field field-full">Nueva contraseña <span className="optional">Opcional</span>
+      <input type="password" autoComplete="new-password" {...register('password')} placeholder="Dejar en blanco para mantener la actual" aria-invalid={Boolean(errors.password)} />
+      {errors.password && <small className="field-error">{errors.password.message}</small>}
+      <small className="field-hint">Si se cambia: mayúscula, minúscula, número y símbolo.</small>
+    </label>}
+    <label className="form-field field-full">Rol<select {...register('role')}><option value="INVENTORY_USER">Usuario de inventario</option><option value="ADMIN">Administrador</option></select></label>
+    {saveError && <div className="form-alert field-full" role="alert">{saveError}</div>}
+    <div className="modal-actions field-full"><button type="button" className="button button-outline" onClick={onCancel} disabled={isSubmitting}>Cancelar</button><button className="button button-primary" disabled={isSubmitting}>{isSubmitting ? 'Guardando...' : editing ? 'Guardar cambios' : 'Crear usuario'}</button></div>
+  </form>
 }
 
 export function UsersPage() {
