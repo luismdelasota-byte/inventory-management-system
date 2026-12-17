@@ -17,6 +17,7 @@ export interface InventoryContextValue {
   saveCategory: (input: Omit<Category, 'id' | 'status'>, id?: string) => Promise<void>
   saveUser: (input: Omit<User, 'id' | 'createdAt' | 'status'> & { password?: string }, id?: string) => Promise<void>
   toggleStatus: (kind: 'product' | 'category' | 'user', id: string) => Promise<void>
+  deleteUser: (id: string) => Promise<void>
   recordMovement: (type: MovementType, reason: string, quantities: Record<string, number>) => Promise<void>
 }
 

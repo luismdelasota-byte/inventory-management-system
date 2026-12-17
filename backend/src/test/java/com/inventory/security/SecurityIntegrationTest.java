@@ -19,6 +19,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.math.BigDecimal;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -82,6 +83,14 @@ class SecurityIntegrationTest {
 
     @Test
     @WithMockUser(username = "operator", roles = {"INVENTORY_USER"})
+    @DisplayName("INVENTORY_USER trying to delete a user returns 403 Forbidden")
+    void inventoryUser_DeleteUser_Returns403() throws Exception {
+        mockMvc.perform(delete("/api/users/1"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "operator", roles = {"INVENTORY_USER"})
     @DisplayName("INVENTORY_USER can view products (GET /api/products) successfully")
     void inventoryUser_CanViewProducts() throws Exception {
         mockMvc.perform(get("/api/products"))
@@ -101,5 +110,14 @@ class SecurityIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated());
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = {"ADMIN"})
+    @DisplayName("ADMIN can delete a user")
+    void admin_CanDeleteUser() throws Exception {
+        mockMvc.perform(delete("/api/users/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
     }
 }

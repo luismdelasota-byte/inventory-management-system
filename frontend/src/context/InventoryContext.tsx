@@ -5,7 +5,7 @@ import { getDashboardSummary } from '../services/dashboardService'
 import { getInventory } from '../services/inventoryService'
 import { getMovements, createMovement } from '../services/movementService'
 import { getProducts, createProduct, updateProduct, toggleProductStatus } from '../services/productService'
-import { getUsers, createUser, updateUser, toggleUserStatus } from '../services/userService'
+import { getUsers, createUser, updateUser, toggleUserStatus, deleteUser } from '../services/userService'
 import type { Category, MovementType, ProductInput, User } from '../types'
 import { InventoryContextInstance, type InventoryContextValue } from './inventoryContextStore'
 
@@ -121,6 +121,10 @@ export function InventoryProvider({ children }: PropsWithChildren) {
       if (kind === 'product') await toggleProductStatus(id)
       if (kind === 'category') await toggleCategoryStatus(id)
       if (kind === 'user') await toggleUserStatus(id)
+      await refresh()
+    },
+    async deleteUser(id) {
+      await deleteUser(id)
       await refresh()
     },
     async recordMovement(type: MovementType, reason: string, quantities: Record<string, number>) {
