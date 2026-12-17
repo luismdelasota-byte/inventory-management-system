@@ -16,3 +16,7 @@ export async function updateUser(id: string, user: Omit<User, 'id' | 'createdAt'
 export async function toggleUserStatus(id: string): Promise<User> {
   return unwrap<User>(api.patch<unknown>(`/users/${id}/status`))
 }
+
+export async function deleteUser(id: string): Promise<void> {
+  await unwrap<unknown>(api.delete<unknown>(`/users/${id}`))
+}

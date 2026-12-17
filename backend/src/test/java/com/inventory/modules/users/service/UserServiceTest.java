@@ -120,4 +120,27 @@ class UserServiceTest {
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("Cannot deactivate the last active administrator");
     }
+
+    @Test
+    @DisplayName("Delete user removes the existing account")
+    void deleteUser_Success() {
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.countActiveAdmins()).thenReturn(2L);
+
+        userService.deleteUser(1L);
+
+        verify(userRepository).delete(user);
+    }
+
+    @Test
+    @DisplayName("Cannot delete the last active administrator")
+    void deleteUser_LastActiveAdmin_ThrowsBadRequest() {
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.countActiveAdmins()).thenReturn(1L);
+
+        assertThatThrownBy(() -> userService.deleteUser(1L))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Cannot delete the last active administrator");
+        verify(userRepository, never()).delete(any(User.class));
+    }
 }

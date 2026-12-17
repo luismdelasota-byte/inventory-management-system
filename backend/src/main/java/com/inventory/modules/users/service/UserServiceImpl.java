@@ -145,4 +145,18 @@ public class UserServiceImpl implements UserService {
         User updated = userRepository.save(user);
         return userMapper.toResponseDto(updated);
     }
+
+    @Override
+    @Transactional
+    public void deleteUser(Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
+
+        if (Boolean.TRUE.equals(user.getActive()) && "ADMIN".equals(user.getRole().getName())
+                && userRepository.countActiveAdmins() <= 1) {
+            throw new BadRequestException("Cannot delete the last active administrator.");
+        }
+
+        userRepository.delete(user);
+    }
 }

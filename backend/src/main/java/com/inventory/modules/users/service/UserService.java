@@ -15,4 +15,5 @@ public interface UserService {
     UserResponseDto createUser(CreateUserRequestDto request);
     UserResponseDto updateUser(Long id, UpdateUserRequestDto request);
     UserResponseDto toggleUserStatus(Long id);
+    void deleteUser(Long id);
 }

@@ -76,4 +76,11 @@ public class UserController {
         UserResponseDto updated = userService.toggleUserStatus(id);
         return ResponseEntity.ok(ApiResponse.success("User status updated successfully", updated));
     }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Delete a user (ADMIN)")
+    public ResponseEntity<ApiResponse<Void>> deleteUser(@PathVariable Long id) {
+        userService.deleteUser(id);
+        return ResponseEntity.ok(ApiResponse.success("User deleted successfully", null));
+    }
 }
