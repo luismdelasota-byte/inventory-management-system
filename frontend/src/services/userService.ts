@@ -1,4 +1,4 @@
-import { api, unwrap } from './api'
+import { api, unwrap, unwrapVoid } from './api'
 import type { User } from '../types'
 
 export async function getUsers(): Promise<User[]> {
@@ -18,5 +18,5 @@ export async function toggleUserStatus(id: string): Promise<User> {
 }
 
 export async function deleteUser(id: string): Promise<void> {
-  await unwrap<unknown>(api.delete<unknown>(`/users/${id}`))
+  await unwrapVoid(api.delete<unknown>(`/users/${id}`))
 }
