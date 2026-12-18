@@ -6,6 +6,12 @@ export interface ApiResponse<T> {
   data: T
 }
 
+interface ApiEnvelope {
+  success: boolean
+  message: string
+  data?: unknown
+}
+
 function isApiResponse<T>(value: unknown): value is ApiResponse<T> {
   return typeof value === 'object'
     && value !== null
@@ -14,6 +20,15 @@ function isApiResponse<T>(value: unknown): value is ApiResponse<T> {
     && 'message' in value
     && typeof value.message === 'string'
     && 'data' in value
+}
+
+function isApiEnvelope(value: unknown): value is ApiEnvelope {
+  return typeof value === 'object'
+    && value !== null
+    && 'success' in value
+    && typeof value.success === 'boolean'
+    && 'message' in value
+    && typeof value.message === 'string'
 }
 
 const TOKEN_KEY = 'inventory-access-token'
@@ -61,6 +76,15 @@ export async function unwrap<T>(request: Promise<AxiosResponse<unknown>>): Promi
   }
   if (!body.success) throw new Error(body.message || 'El servidor no pudo completar la solicitud.')
   return body.data
+}
+
+export async function unwrapVoid(request: Promise<AxiosResponse<unknown>>): Promise<void> {
+  const response = await request
+  const body: unknown = response.data
+  if (!isApiEnvelope(body)) {
+    throw new Error('La respuesta del servidor no tiene el formato esperado.')
+  }
+  if (!body.success) throw new Error(body.message || 'El servidor no pudo completar la solicitud.')
 }
 
 export { TOKEN_KEY }
