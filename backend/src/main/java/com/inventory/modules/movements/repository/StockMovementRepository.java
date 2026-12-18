@@ -14,10 +14,10 @@ import java.util.Optional;
 
 public interface StockMovementRepository extends JpaRepository<StockMovement, Long> {
 
-    @Query("SELECT DISTINCT m FROM StockMovement m JOIN FETCH m.user LEFT JOIN FETCH m.items i LEFT JOIN FETCH i.product WHERE m.id = :id")
+    @Query("SELECT DISTINCT m FROM StockMovement m LEFT JOIN FETCH m.user LEFT JOIN FETCH m.items i LEFT JOIN FETCH i.product WHERE m.id = :id")
     Optional<StockMovement> findByIdWithDetails(@Param("id") Long id);
 
-    @Query(value = "SELECT m FROM StockMovement m JOIN FETCH m.user WHERE " +
+    @Query(value = "SELECT m FROM StockMovement m LEFT JOIN FETCH m.user WHERE " +
            "(:type IS NULL OR m.movementType = :type) AND " +
            "(:search IS NULL OR :search = '' OR LOWER(m.code) LIKE LOWER(CONCAT('%', :search, '%')) OR LOWER(m.reason) LIKE LOWER(CONCAT('%', :search, '%')))",
            countQuery = "SELECT COUNT(m) FROM StockMovement m WHERE " +
@@ -27,7 +27,7 @@ public interface StockMovementRepository extends JpaRepository<StockMovement, Lo
                                             @Param("search") String search,
                                             Pageable pageable);
 
-    @Query("SELECT DISTINCT m FROM StockMovement m JOIN FETCH m.user LEFT JOIN FETCH m.items i LEFT JOIN FETCH i.product ORDER BY m.createdAt DESC")
+    @Query("SELECT DISTINCT m FROM StockMovement m LEFT JOIN FETCH m.user LEFT JOIN FETCH m.items i LEFT JOIN FETCH i.product ORDER BY m.createdAt DESC")
     List<StockMovement> findRecentMovements(Pageable pageable);
 
     long countByMovementTypeAndCreatedAtBetween(MovementType type, LocalDateTime start, LocalDateTime end);
